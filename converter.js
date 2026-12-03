@@ -272,9 +272,12 @@
 
   function parse(source) {
     const records = [];
+    const sourceRecords = [];
+    const recordStartLines = [];
     const warnings = [];
     const lines = source.replace(/^\uFEFF/, "").split(/\r?\n/);
     let currentLines = [];
+    let currentSourceLines = [];
     let currentStart = 1;
 
     function finishRecord() {
@@ -309,9 +312,12 @@
         });
       } else {
         records.push(convertRecord(fields, records.length + 1, recordWarnings));
+        sourceRecords.push(currentSourceLines.join("\n").replace(/(?:\n[ \t]*)+$/, ""));
+        recordStartLines.push(currentStart);
         warnings.push.apply(warnings, recordWarnings);
       }
       currentLines = [];
+      currentSourceLines = [];
     }
 
     lines.forEach(function (line, index) {
@@ -319,9 +325,12 @@
       if (trimmed === "##") {
         finishRecord();
         currentStart = index + 2;
-      } else if (trimmed) {
-        if (!currentLines.length) currentStart = index + 1;
-        currentLines.push({ text: line, line: index + 1 });
+      } else {
+        currentSourceLines.push(line);
+        if (trimmed) {
+          if (!currentLines.length) currentStart = index + 1;
+          currentLines.push({ text: line, line: index + 1 });
+        }
       }
     });
     finishRecord();
@@ -329,7 +338,12 @@
     if (!records.length && source.trim()) {
       warnings.push({ record: 0, message: "Keine TUSTEP-Datensätze erkannt. Prüfe Feldkennzeichen wie #0 und #1." });
     }
-    return { records: records, warnings: warnings };
+    return {
+      records: records,
+      sourceRecords: sourceRecords,
+      recordStartLines: recordStartLines,
+      warnings: warnings
+    };
   }
 
   const converter = { parse: parse };

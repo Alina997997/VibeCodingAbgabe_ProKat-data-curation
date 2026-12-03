@@ -32,6 +32,9 @@
   const jsonEditor = document.getElementById("record-json-editor");
   const jsonStatus = document.getElementById("record-json-status");
   const applyJsonButton = document.getElementById("apply-json");
+  const sourceTextHelp = document.getElementById("source-text-help");
+  const sourceTextUnavailable = document.getElementById("source-text-unavailable");
+  const sourceTextEditor = document.getElementById("record-source-text");
   const createMapButton = document.getElementById("create-map");
   const createPersonMapButton = document.getElementById("create-person-map");
   const showFamilyGraphButton = document.getElementById("show-family-graph");
@@ -161,6 +164,7 @@
   const geocodeCacheKey = "prokat-map-geocode-cache-v1";
 
   let records = [];
+  let sourceRecords = [];
   let sourceWarnings = [];
   let sourceName = "prokat";
   let problemCache = [];
@@ -2539,6 +2543,13 @@
     renderForm(record, problems);
     renderAdditional(record);
     renderDigitalResources(record);
+    const sourceText = sourceRecords[selectedIndex];
+    const hasSourceText = typeof sourceText === "string" && Boolean(sourceText.trim());
+    sourceTextEditor.hidden = !hasSourceText;
+    sourceTextUnavailable.hidden = hasSourceText;
+    sourceTextHelp.hidden = !hasSourceText;
+    sourceTextHelp.textContent = hasSourceText ? "Zugehöriger Quellblock · schreibgeschützt" : "";
+    sourceTextEditor.value = hasSourceText ? sourceText : "";
     jsonEditor.value = JSON.stringify(record, null, 2);
     setText(jsonStatus, "JSON nicht geändert");
     updateStatistics();
@@ -2563,6 +2574,11 @@
     });
   }
 
+  function validSourceRecords(value, expectedLength) {
+    return Array.isArray(value) && value.length === expectedLength &&
+      value.every(function (sourceRecord) { return sourceRecord === null || typeof sourceRecord === "string"; });
+  }
+
   function validWarnings(value) {
     return Array.isArray(value) && value.every(function (warning) {
       const recordNumber = Number(warning && warning.record);
@@ -2585,6 +2601,7 @@
           type: "prokat-records-updated",
           channel: channel,
           records: records,
+          sourceRecords: sourceRecords,
           warnings: sourceWarnings
         }, messageTargetOrigin());
       } catch (error) {
@@ -2604,6 +2621,7 @@
 
       const firstAddedIndex = records.length;
       records = records.concat(incoming);
+      sourceRecords = sourceRecords.concat(incoming.map(function () { return null; }));
       selectedIndex = firstAddedIndex;
       searchInput.value = "";
       issueFilter.value = "all";
@@ -2670,6 +2688,7 @@
     if (!message || message.channel !== channel) return;
     if (message.type === "prokat-records-append") {
       if (!validRecordArray(message.records) || !message.records.length ||
+          (message.sourceRecords != null && !validSourceRecords(message.sourceRecords, message.records.length)) ||
           !validWarnings(message.warnings) || message.warnings.some(function (warning) {
             return Number(warning.record) > message.records.length;
           })) {
@@ -2679,6 +2698,8 @@
       }
       const firstAddedIndex = records.length;
       records = records.concat(message.records);
+      const incomingSourceRecords = message.sourceRecords || message.records.map(function () { return null; });
+      sourceRecords = sourceRecords.concat(incomingSourceRecords);
       sourceWarnings = sourceWarnings.concat(message.warnings.map(function (warning) {
         const recordNumber = Number(warning.record);
         return Object.assign({}, warning, {
@@ -2697,12 +2718,15 @@
       return;
     }
     if (message.type !== "prokat-records-init") return;
-    if (!validRecordArray(message.records) || !validWarnings(message.warnings)) {
+    if (!validRecordArray(message.records) ||
+        (message.sourceRecords != null && !validSourceRecords(message.sourceRecords, message.records.length)) ||
+        !validWarnings(message.warnings)) {
       setText(connectionStatus, "Die übermittelten Daten haben ein ungültiges Format.");
       connectionStatus.classList.add("is-error");
       return;
     }
     records = message.records;
+    sourceRecords = message.sourceRecords || message.records.map(function () { return null; });
     sourceWarnings = message.warnings.filter(function (warning) {
       return warning && Number.isInteger(Number(warning.record)) && typeof warning.message === "string";
     });

@@ -31,6 +31,8 @@
   let isPreviewCurrent = false;
   let pendingBackupFile = null;
   let currentRecords = [];
+  let currentSourceRecords = [];
+  let currentRecordStartLines = [];
   let currentWarnings = [];
   let recordsWindow = null;
   let recordsChannel = null;
@@ -64,6 +66,8 @@
     previewContent.hidden = true;
     recordCount.textContent = "Vorschau veraltet";
     currentRecords = [];
+    currentSourceRecords = [];
+    currentRecordStartLines = [];
     currentWarnings = [];
     setStep(1);
     updateBackupButtons();
@@ -83,6 +87,8 @@
     copyButton.disabled = true;
     recordCount.textContent = "Datei nicht geladen";
     currentRecords = [];
+    currentSourceRecords = [];
+    currentRecordStartLines = [];
     currentWarnings = [];
     updateBackupButtons();
   }
@@ -131,6 +137,7 @@
       type: "prokat-records-init",
       channel: recordsChannel,
       records: currentRecords,
+      sourceRecords: currentSourceRecords,
       warnings: currentWarnings,
       sourceName: sourceName
     }, recordsMessageTarget());
@@ -210,6 +217,7 @@
       type: "prokat-records-append",
       channel: recordsChannel,
       records: currentRecords,
+      sourceRecords: currentSourceRecords,
       warnings: currentWarnings,
       sourceName: sourceName
     }, recordsMessageTarget());
@@ -259,7 +267,10 @@
     }
     if (message.type !== "prokat-records-updated" || !Array.isArray(message.records) ||
         !message.records.every(function (record) { return record && typeof record === "object" && !Array.isArray(record); }) ||
-        !validWarnings(message.warnings) || !isPreviewCurrent) {
+        !validWarnings(message.warnings) || !isPreviewCurrent ||
+        (message.sourceRecords != null && (!Array.isArray(message.sourceRecords) ||
+          message.sourceRecords.length !== message.records.length ||
+          !message.sourceRecords.every(function (sourceRecord) { return sourceRecord === null || typeof sourceRecord === "string"; })))) {
       return;
     }
 
@@ -277,6 +288,7 @@
     }
 
     currentRecords = message.records;
+    currentSourceRecords = message.sourceRecords || message.records.map(function () { return null; });
     currentWarnings = message.warnings;
     overviewRecordsSnapshot = updatedSnapshot;
     parsedRecords = currentRecords.length;
@@ -312,14 +324,27 @@
     issues.replaceChildren();
     const visibleWarnings = warnings.slice(0, 30);
     visibleWarnings.forEach(function (warning) {
-      const item = document.createElement("div");
+      const item = document.createElement("button");
       item.className = "issue";
+      item.type = "button";
       const label = document.createElement("strong");
       const recordNumber = Number(warning.record);
+      const warningLine = Number(warning.line);
+      const recordStartLine = recordNumber > 0 ? Number(currentRecordStartLines[recordNumber - 1]) : 0;
+      const targetLine = warningLine > 0 ? warningLine : recordStartLine > 0 ? recordStartLine : 1;
+      const message = document.createElement("span");
+      const action = document.createElement("span");
       label.textContent = warning.line
         ? recordNumber > 0 ? "Datensatz " + recordNumber + " · Zeile " + warning.line + ": " : "Quellzeile " + warning.line + ": "
         : recordNumber > 0 ? "Datensatz " + recordNumber + ": " : "Quelldaten: ";
-      item.append(label, document.createTextNode(warning.message));
+      message.textContent = warning.message;
+      action.className = "issue-action";
+      action.textContent = "Zu Quellzeile " + targetLine + " springen";
+      item.append(label, message, action);
+      item.title = "Klicken, um zu Quellzeile " + targetLine + " zu springen";
+      item.addEventListener("click", function () {
+        focusSourceLine(targetLine);
+      });
       issues.append(item);
     });
     if (warnings.length > visibleWarnings.length) {
@@ -330,6 +355,19 @@
     }
   }
 
+  function focusSourceLine(lineNumber) {
+    const source = sourceInput.value;
+    const lines = source.split(/\r?\n/);
+    const targetLine = Math.max(1, Math.min(Number(lineNumber) || 1, lines.length));
+    let start = 0;
+    for (let index = 0; index < targetLine - 1; index += 1) {
+      start += lines[index].length + 1;
+    }
+    const end = start + lines[targetLine - 1].length;
+    sourceInput.focus();
+    sourceInput.setSelectionRange(start, end);
+  }
+
   function generatePreview() {
     const result = window.TustepConverter.parse(sourceInput.value);
     parsedRecords = result.records.length;
@@ -337,6 +375,8 @@
       isPreviewCurrent = false;
       previewAddedToOverview = false;
       currentRecords = [];
+      currentSourceRecords = [];
+      currentRecordStartLines = result.recordStartLines;
       currentWarnings = result.warnings;
       previewEmpty.hidden = true;
       previewContent.hidden = false;
@@ -356,6 +396,8 @@
     }
 
     currentRecords = result.records;
+    currentSourceRecords = result.sourceRecords;
+    currentRecordStartLines = result.recordStartLines;
     currentWarnings = result.warnings;
     previewAddedToOverview = false;
     previewEmpty.hidden = true;
@@ -436,6 +478,9 @@
     const valid = validateJson(false);
     if (valid) {
       currentRecords = JSON.parse(jsonOutput.value);
+      currentSourceRecords = currentRecords.map(function (record, index) {
+        return currentSourceRecords[index] || null;
+      });
       previewAddedToOverview = JSON.stringify(currentRecords) === overviewRecordsSnapshot;
     }
     updateBackupButtons();
@@ -510,6 +555,12 @@
       sourceName = safeFileName(payload.sourceName, "tustep-export");
       updateSourceCount();
       currentRecords = payload.records;
+      currentSourceRecords = payload.records.map(function (record, index) {
+        return sourceResult.sourceRecords[index] || null;
+      });
+      currentRecordStartLines = payload.records.map(function (record, index) {
+        return sourceResult.recordStartLines[index] || 1;
+      });
       currentWarnings = sourceResult.warnings;
       parsedRecords = payload.records.length;
       previewEmpty.hidden = true;

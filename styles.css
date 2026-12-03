@@ -118,9 +118,12 @@ h2 { margin: 5px 0 0; font: 700 18px Manrope, sans-serif; letter-spacing: -.5px;
 .validation-message.has-errors { color: #9d5a31; }
 .validation-message.has-errors::before { background: #d58856; }
 .issues { max-height: 112px; overflow: auto; margin-bottom: 8px; }
-.issue { padding: 6px 8px; border-left: 2px solid #dfaa69; color: #795b36; background: #fff9f0; font-size: 10px; line-height: 1.5; }
+.issue { display: block; width: 100%; padding: 6px 8px; border: 0; border-left: 2px solid #dfaa69; color: #795b36; background: #fff9f0; font: inherit; font-size: 10px; line-height: 1.5; text-align: left; cursor: pointer; }
 .issue + .issue { margin-top: 3px; }
 .issue strong { font-weight: 700; }
+.issue:hover { background: #fff3dc; }
+.issue:focus-visible { outline: 2px solid #c18b46; outline-offset: 1px; }
+.issue-action { display: block; margin-top: 2px; color: #9d7747; font-size: 9px; font-weight: 700; }
 .json-editor-heading { margin-top: 4px; }
 .icon-button { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid #e5e9e4; border-radius: 5px; color: #5d6b61; background: #fff; }
 .icon-button:hover:not(:disabled) { background: #f5f8f5; }
@@ -277,6 +280,8 @@ h1 span { color: var(--brass); }
   color: #f0d9a8;
   background: #3a3023;
 }
+.issue:hover { background: #493a26; }
+.issue-action { color: #e0bd7d; }
 .icon-button {
   border-color: #526254;
   color: var(--ink);

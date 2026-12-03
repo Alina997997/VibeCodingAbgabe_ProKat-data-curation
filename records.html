@@ -177,6 +177,13 @@
             <p id="digital-resource-status" class="digital-resource-status" role="status" aria-live="polite"></p>
           </section>
 
+          <details class="source-details">
+            <summary>Originalen TUSTEP-Quelltext anzeigen</summary>
+            <p id="source-text-help" class="source-help" hidden></p>
+            <p id="source-text-unavailable" class="source-help" hidden>Für diesen Eintrag ist kein TUSTEP-Quelltext verfügbar. Das ist zum Beispiel bei Datensätzen aus einem JSON-Import der Fall.</p>
+            <textarea id="record-source-text" class="json-editor source-editor" spellcheck="false" aria-label="Originaler TUSTEP-Quelltext" readonly hidden></textarea>
+          </details>
+
           <details class="json-details">
             <summary>JSON dieses Eintrags anzeigen / bearbeiten</summary>
             <p class="json-help">Bearbeite bei Bedarf den vollständigen Datensatz. Änderungen werden erst mit „JSON-Änderungen übernehmen“ gespeichert.</p>

@@ -194,11 +194,13 @@ tbody tr.row-has-issue td:first-child { box-shadow: inset 3px 0 #d29368; }
 .detail-block dd dl dt { font-weight: 500; }
 .empty-value { color: #a3aca5; font-style: italic; }
 
-.json-details { margin-top: 13px; border: 1px solid #e8ece7; border-radius: 6px; }
-.json-details summary { padding: 10px 11px; color: #47624f; cursor: pointer; font-size: 10px; font-weight: 700; }
+.json-details, .source-details { margin-top: 13px; border: 1px solid #e8ece7; border-radius: 6px; }
+.json-details summary, .source-details summary { padding: 10px 11px; color: #47624f; cursor: pointer; font-size: 10px; font-weight: 700; }
 .json-help { margin: 0 11px 8px; color: #89948c; font-size: 9px; line-height: 1.5; }
+.source-help { margin: 0 11px 8px; color: #89948c; font-size: 9px; line-height: 1.5; }
 .json-editor { display: block; width: calc(100% - 22px); min-height: 220px; margin: 0 11px; padding: 10px; resize: vertical; border: 1px solid #e5e9e4; border-radius: 5px; outline: none; color: #315440; background: #fafcf9; font: 9px/1.6 var(--mono); }
 .json-editor:focus { border-color: #93b69c; box-shadow: 0 0 0 2px rgba(73,132,88,.1); }
+.source-editor { min-height: 180px; max-height: 480px; white-space: pre; }
 .json-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px 11px; }
 .json-status { color: #89948c; font-size: 9px; }
 .json-status.is-valid { color: #477354; }
